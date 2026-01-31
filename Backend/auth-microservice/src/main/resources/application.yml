@@ -2,11 +2,11 @@ spring:
   application:
     name: user-auth-microservice
   
-  # Configuración de Base de Datos (lee de variables de entorno)
+  # Configuración de Base de Datos (HARDCODED para desarrollo)
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:Sprng_AuthUserDB}
-    username: ${DB_USER:authuser}
-    password: ${DB_PASSWORD:changeMe}
+    url: jdbc:postgresql://localhost:5434/Sprng_AuthUserDB
+    username: authuser
+    password: Mateito6900@
     driver-class-name: org.postgresql.Driver
   
   # Configuración de JPA/Hibernate
@@ -16,19 +16,19 @@ spring:
     show-sql: true
     properties:
       hibernate:
-        format_sql: true  # ← Sin comillas
+        format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
 # Configuración del servidor
 server:
   port: 8080
 
-# Configuración de JWT (lee de variables de entorno)
+# Configuración de JWT
 jwt:
-  secret: ${JWT_SECRET:CHANGE_THIS_IN_PRODUCTION}
-  expiration: ${JWT_EXPIRATION:86400000}
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  expiration: 86400000
 
-# Spring Boot Actuator (para healthcheck)
+# Spring Boot Actuator
 management:
   endpoints:
     web:
