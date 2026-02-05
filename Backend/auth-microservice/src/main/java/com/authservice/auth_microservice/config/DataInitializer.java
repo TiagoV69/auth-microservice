@@ -28,6 +28,6 @@ public class DataInitializer implements CommandLineRunner {
             roleRepository.save(new Role(RoleName.ROLE_MODERATOR));
         }
         
-        System.out.println("✅ Roles initialized successfully");
+        System.out.println("Roles initialized successfully");
     }
 }
