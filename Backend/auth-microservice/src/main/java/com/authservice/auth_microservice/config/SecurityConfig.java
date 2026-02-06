@@ -1,6 +1,11 @@
 package com.authservice.auth_microservice.config;
 
 import com.authservice.auth_microservice.security.JwtAuthenticationFilter;
+
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.time.LocalDateTime;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -47,33 +52,59 @@ public class SecurityConfig {
     }
 
     // Configuración principal de seguridad
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-            // Deshabilitar CSRF (no necesario para APIs REST stateless)
-            .csrf(csrf -> csrf.disable())
+   @Bean
+public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    http
+        // Deshabilitar CSRF
+        .csrf(csrf -> csrf.disable())
+        
+        // Configurar autorización de endpoints
+        .authorizeHttpRequests(auth -> auth
+            // Endpoints PÚBLICOS
+            .requestMatchers("/api/auth/**").permitAll()
+            .requestMatchers("/actuator/**").permitAll()
             
-            // Configurar autorización de endpoints
-            .authorizeHttpRequests(auth -> auth
-                // Endpoints PÚBLICOS (sin autenticación)
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/actuator/**").permitAll()
-                
-                // Endpoints PROTEGIDOS (requieren autenticación)
-                .requestMatchers("/api/users/**").authenticated()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                
-                // Cualquier otro endpoint requiere autenticación
-                .anyRequest().authenticated()
-            )
+            // Endpoints PROTEGIDOS
+            .requestMatchers("/api/users/**").authenticated()
+            .requestMatchers("/api/admin/**").hasRole("ADMIN")
             
-            // Configurar manejo de sesiones (STATELESS para JWT)
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-            )
-            
-            // Agregar filtro JWT ANTES del filtro de autenticación por defecto
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+            // Cualquier otro endpoint requiere autenticación
+            .anyRequest().authenticated()
+        )
+        
+        // Configurar manejo de sesiones (STATELESS)
+        .sessionManagement(session -> session
+            .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+        )
+        
+        // Configurar manejo de excepciones
+        .exceptionHandling(exception -> exception
+            .authenticationEntryPoint((request, response, authException) -> {
+                response.setContentType("application/json");
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.getWriter().write(
+                    "{\"timestamp\":\"" + LocalDateTime.now() + "\"," +
+                    "\"status\":401," +
+                    "\"error\":\"Unauthorized\"," +
+                    "\"message\":\"Authentication is required to access this resource\"," +
+                    "\"path\":\"" + request.getRequestURI() + "\"}"
+                );
+            })
+            .accessDeniedHandler((request, response, accessDeniedException) -> {
+                response.setContentType("application/json");
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.getWriter().write(
+                    "{\"timestamp\":\"" + LocalDateTime.now() + "\"," +
+                    "\"status\":403," +
+                    "\"error\":\"Forbidden\"," +
+                    "\"message\":\"You do not have permission to access this resource\"," +
+                    "\"path\":\"" + request.getRequestURI() + "\"}"
+                );
+            })
+        )
+        
+        // Agregar filtro JWT
+        .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
